@@ -18,12 +18,12 @@ class SqlTaskRepository:
             return None
         return task_from_row(row)
 
-    def create(self, title, priority) -> Task:
+    def create(self, title, priority, tags) -> Task:
         task = TaskRow(
             title=title.strip(), 
             priority=priority,
             is_done=False,
-            tags=[],
+            tags=tags,
             title_normalized=title.strip().lower(),
         )
 

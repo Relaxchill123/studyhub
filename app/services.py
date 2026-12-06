@@ -17,9 +17,7 @@ class PlannerService:
         with self.write_scope():
             tags = list(tags or [])
             
-            task = self.jsonrepository.create(
-                Task(id=0, title=title, priority=priority, tags = tags)
-                )
+            task = self.jsonrepository.create(title=title, priority=priority, tags=tags)
 
             return task
     
