@@ -1,6 +1,7 @@
 import json
 import pytest
 from sqlalchemy import create_engine, select
+from sqlalchemy.exc import IntegrityError
 
 from app.exceptions import StorageError
 from app.DBase.session import create_session_factory
@@ -74,23 +75,16 @@ def test_bad_json_import(tmp_path, isolated_database):
                 "id": 2,
                 "title": "wertte",
                 "priority": 4,
-                "is_done": True,
             }
         ]
 
     path.write_text(json.dumps(dict_tasks, ensure_ascii=False), encoding="utf-8")
-    tasks = storage.load()
-    storage.save(tasks)
-    print("-----", service.list_tasks())
 
     with session_factory() as session:
         with pytest.raises(Exception):
             put_to_sqlite(source=load_json_file(source=path), target=url)  
 
         assert session.scalars(select(TaskRow)).all() == []
-
-        service.add_task(title="123", priority=3)
-        
 
 def test_non_empty_target_import(tmp_path, isolated_database):
     engine, session_factory, url = isolated_database
@@ -139,3 +133,14 @@ def test_bad_path_source_import(tmp_path, isolated_database):
     
     with pytest.raises(StorageError):
         put_to_sqlite(source=load_json_file(source=path), target=url)
+
+def test_rollback(isolated_database):
+    _, session_factory, url = isolated_database
+    rows = [
+        TaskRow(id=1, title="First", priority=2, is_done=False, tags=[], title_normalized="first"),
+        TaskRow(id=2, title="Second", priority=6, is_done=False, tags=[], title_normalized="second"),
+    ]
+    with pytest.raises(IntegrityError):
+        put_to_sqlite(source=rows, target=url)
+    with session_factory() as session:
+        assert session.scalars(select(TaskRow)).all() == []
