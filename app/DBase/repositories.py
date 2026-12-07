@@ -24,7 +24,7 @@ class SqlTaskRepository:
             priority=priority,
             is_done=False,
             tags=tags,
-            title_normalized=title.strip().lower(),
+            # title_normalized=title.strip().lower(),
         )
 
         self.session.add(task)
@@ -40,7 +40,7 @@ class SqlTaskRepository:
         old_task.title = task.title.strip()
         old_task.priority = task.priority
         old_task.is_done = task.is_done
-        old_task.title_normalized = task.title.strip().lower()
+        # old_task.title_normalized = task.title.strip().lower()
 
         self.session.flush(old_task)
         

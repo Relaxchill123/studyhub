@@ -13,7 +13,7 @@ class PlannerService:
 
         self.jsonrepository = repository
 
-    def add_task(self, title, priority, tags=None):
+    def add_task(self, title, priority, tags = None):
         with self.write_scope():
             tags = list(tags or [])
             
