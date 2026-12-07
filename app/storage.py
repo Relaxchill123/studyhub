@@ -126,7 +126,7 @@ class JsonTaskRepository():
             'done': done
         }
 
-    def create(self, task: Task):
+    def create(self, title, priority, tags) -> Task:
         tasks = self.storage.load()
 
         if not tasks:
@@ -134,8 +134,15 @@ class JsonTaskRepository():
         else:
             next_id = max([task.id for task in tasks]) + 1
 
-        task.id = next_id
-        
+        task = Task(
+                    id = next_id,
+                    title=title.strip(), 
+                    priority=priority,
+                    is_done=False,
+                    tags=tags,
+                    title_normalized=title.strip().lower(),
+                )
+
         tasks.append(task)
         self.storage.save(tasks)
         return task
