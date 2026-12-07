@@ -50,21 +50,33 @@ def test_get_task_via_sql(sql_database, test_service):
 
         # print("-----------------\n", post_response.json(), "\n", post_response.json()["id"])
 
-        session.add(post_response.json())
-        session.commit()
+    original_overrides = app.dependency_overrides.copy()
+    app.dependency_overrides[get_planner] = get_sql_planner
 
 
-    with session_factory() as session:
-        get_response = test_service.get(
+    try:
+        with session_factory() as session:
+            get_response = test_service.get(
+                    f"/tasks/{post_response.json()["id"]}",
+                )
+            
+            print("-------before patch----------\n", get_response.json())
+    
+            test_service.patch(
                 f"/tasks/{post_response.json()["id"]}",
+                json={"is_done": True, "title": None},
             )
+    
+            get_response = test_service.get(
+                        f"/tasks/{post_response.json()["id"]}",
+                    )
+    
+            print("-------after patch----------\n", get_response.json())
         
-        print("-----------------\n", get_response.json())
-
-        # patch_responce = test_service.patch(
-        #     f"/tasks/{post_response.json()["id"]}",
-        #     json={"is_done": True, "title": None},
-        # )
+    finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(original_overrides)
+    
 
         # patch_responce = test_service.patch(
         #     f"/tasks/{post_response.json()["id"]}",
