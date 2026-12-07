@@ -44,12 +44,12 @@ def test_correct_import(tmp_path, isolated_database):
 
     path.write_text(json.dumps(dict_tasks, ensure_ascii=False), encoding="utf-8")
 
-    tasks = put_to_sqlite(source=load_json_file(source=path), target=url)
-    tasks_ids = [task.id for task in tasks]
+    put_to_sqlite(source=load_json_file(source=path), target=url)
+    tasks = [task for task in tasks]
 
     with session_factory() as session:
         ids_new_session = session.scalars(select(TaskRow.id)).all()
-        assert tasks_ids == ids_new_session
+        assert [task.id for task in tasks] == ids_new_session
 
         for i in range(len(tasks)):
             dict_tags = dict_tasks[i]['tags'] if dict_tasks[i].get('tags') else []
