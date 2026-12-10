@@ -42,45 +42,59 @@ def get_sql_planner(db=Depends(get_db)):
 def test_get_task_via_sql(sql_database, test_service):
     engine, session_factory = sql_database
 
-    with session_factory() as session:
-        post_response = test_service.post(
-            "/tasks",
-            json={"title": "Изучить pytest", "priority": 3}
-        )
-
-        # print("-----------------\n", post_response.json(), "\n", post_response.json()["id"])
+    # with session_factory() as session:
 
     original_overrides = app.dependency_overrides.copy()
     app.dependency_overrides[get_planner] = get_sql_planner
 
+    client = TestClient(app)
 
-    try:
-        with session_factory() as session:
-            get_response = test_service.get(
-                    f"/tasks/{post_response.json()["id"]}",
-                )
+    post_response = test_service.post(
+        "/tasks",
+        json={"title": "Проверить кабель", "priority": 4}
+    )
+
+    task_id = post_response.json()["id"]
+
+    put_response = test_service.put(
+        f"/tasks/{task_id}",
+        json={"title": "Заменить кабель", "priority": 5, "is_done": True}
+    )
+
+    print(
+        "-----------------\n",
+        put_response.json(),
+        "\n",
+        # put_response.json()["id"]
+    )
+
+    # try:
+    #     with session_factory() as session:
+    #         get_response = test_service.get(
+    #                 f"/tasks/{post_response.json()["id"]}",
+    #             )
             
-            print("-------before patch----------\n", get_response.json())
+    #         print("-------before patch----------\n", get_response.json())
     
-            test_service.patch(
-                f"/tasks/{post_response.json()["id"]}",
-                json={"is_done": True, "title": None},
-            )
+    #         test_service.patch(
+    #             f"/tasks/{post_response.json()["id"]}",
+    #             json={"is_done": True, "title": None},
+    #         )
     
-            get_response = test_service.get(
-                        f"/tasks/{post_response.json()["id"]}",
-                    )
+    #         get_response = test_service.get(
+    #                     f"/tasks/{post_response.json()["id"]}",
+    #                 )
     
-            print("-------after patch----------\n", get_response.json())
+    #         print("-------after patch----------\n", get_response.json())
         
-    finally:
-        app.dependency_overrides.clear()
-        app.dependency_overrides.update(original_overrides)
+    # finally:
+    #     app.dependency_overrides.clear()
+    #     app.dependency_overrides.update(original_overrides)
     
 
-        # patch_responce = test_service.patch(
-        #     f"/tasks/{post_response.json()["id"]}",
-        #     json={"is_done": False, "title": None},
-        # )
+    #     # patch_responce = test_service.patch(
+    #     #     f"/tasks/{post_response.json()["id"]}",
+    #     #     json={"is_done": False, "title": None},
+    #     # )
 
-        # print("-----------------\n", patch_responce.json())
+    #     # print("-----------------\n", patch_responce.json())
