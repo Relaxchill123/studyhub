@@ -107,19 +107,20 @@ class PlannerService:
             return self.jsonrepository.replace(task_id, updated_task)
 
     def patch_task(self, task_id, title=None, priority=None, is_done=None):
-        old_task = self.jsonrepository.get(task_id)
-        if old_task is None:
-            raise TaskNotFoundError()
+        with self.write_scope():
+            old_task = self.jsonrepository.get(task_id)
+            if old_task is None:
+                raise TaskNotFoundError()
 
-        if title is None and priority is None and is_done is None:
-            return old_task
+            if title is None and priority is None and is_done is None:
+                return old_task
 
-        updated_task = Task(
-            old_task.id,
-            old_task.title if title is None else title,
-            old_task.priority if priority is None else priority,
-            old_task.is_done if is_done is None else is_done,
-            old_task.tags.copy(),
-        )
+            updated_task = Task(
+                old_task.id,
+                old_task.title if title is None else title,
+                old_task.priority if priority is None else priority,
+                old_task.is_done if is_done is None else is_done,
+                old_task.tags.copy(),
+            )
 
-        return self.jsonrepository.update(task_id, updated_task)
+            return self.jsonrepository.update(task_id, updated_task)
