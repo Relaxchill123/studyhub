@@ -36,7 +36,7 @@ def sql_database(tmp_path):
 
 def get_sql_planner(db=Depends(get_db)):
     repository = SqlTaskRepository(db)
-    return build_service(repository=repository)
+    return build_service(repository=repository, write_scope=db.begin)
 
 
 def test_get_task_via_sql(sql_database, test_service):
@@ -61,6 +61,24 @@ def test_get_task_via_sql(sql_database, test_service):
         json={"title": "Заменить кабель", "priority": 5, "is_done": True}
     )
 
+    task_id = put_response.json()["id"]
+
+    assert put_response.status_code == 200
+    assert put_response.json()["is_done"] == True
+
+    test_service.patch(
+        f"/tasks/{task_id}",
+        json={"title": None, "is_done": False}
+    )
+
+    get_response = test_service.get(
+        f"/tasks/{task_id}"
+    )
+
+    assert get_response.json()["is_done"] == False
+    assert get_response.json()["title"] == post_response.json()["title"]
+    assert get_response.json()["title"] == post_response.json()["priority"]
+    
     print(
         "-----------------\n",
         put_response.json(),

@@ -33,7 +33,8 @@ def test_correct_import(tmp_path, isolated_database):
             "priority": 2,
             "is_done": True,
             "tags": ['sql', 'py']
-        },
+        }
+        ,
         {
             "id": 2,
             "title": "wertte",
@@ -48,7 +49,17 @@ def test_correct_import(tmp_path, isolated_database):
     tasks = [task for task in put_tasks]
 
     with session_factory() as session:
+        for task in dict_tasks:
+            db_task = session.get(TaskRow, task["id"])
+            assert task["id"] == db_task.id
+            assert task["title"] == db_task.title
+            assert task["priority"] == db_task.priority
+            assert task["is_done"] == db_task.is_done
+            assert task.get("tags", []) == db_task.tags
+
+    with session_factory() as session:
         ids_new_session = session.scalars(select(TaskRow.id)).all()
+        
         assert [task.id for task in tasks] == ids_new_session
 
         for i in range(len(tasks)):

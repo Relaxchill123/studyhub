@@ -32,8 +32,8 @@ class SqlTaskRepository:
 
         return task_from_row(task)
 
-    def replace(self, task) -> Task:
-        old_task = self.session.get(TaskRow, task.id)
+    def replace(self, task_id, task) -> Task:
+        old_task = self.session.get(TaskRow, task_id)
         if old_task is None:
             return None
 
@@ -42,6 +42,9 @@ class SqlTaskRepository:
         old_task.is_done = task.is_done
         old_task.title_normalized = task.title.strip().lower()
 
-        self.session.flush(old_task)
+        self.session.flush()
         
         return task_from_row(old_task)
+
+    def update(self, task_id, task) -> Task:
+        return self.replace(task_id, task)
