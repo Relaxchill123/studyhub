@@ -126,7 +126,7 @@ class JsonTaskRepository():
             'done': done
         }
 
-    def create(self, title, priority, tags) -> Task:
+    def create(self, title, priority, tags=None) -> Task:
         tasks = self.storage.load()
 
         if not tasks:
@@ -140,7 +140,7 @@ class JsonTaskRepository():
                     priority=priority,
                     is_done=False,
                     tags=tags,
-                    title_normalized=title.strip().lower(),
+                    # title_normalized=title.strip().lower(),
                 )
 
         tasks.append(task)

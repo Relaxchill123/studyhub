@@ -44,8 +44,8 @@ def test_correct_import(tmp_path, isolated_database):
 
     path.write_text(json.dumps(dict_tasks, ensure_ascii=False), encoding="utf-8")
 
-    put_to_sqlite(source=load_json_file(source=path), target=url)
-    tasks = [task for task in tasks]
+    put_tasks = put_to_sqlite(source=load_json_file(source=path), target=url)
+    tasks = [task for task in put_tasks]
 
     with session_factory() as session:
         ids_new_session = session.scalars(select(TaskRow.id)).all()
