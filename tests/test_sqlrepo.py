@@ -116,5 +116,3 @@ def test_correct_tasks_getted_repo(isolated_database):
         planner = build_service(repository=sqlrepo)
         assert planner.get_task(first_task.id).id == first_task.id
         assert len(planner.list_tasks()) == 3
-
-        
