@@ -46,14 +46,15 @@ class PlannerService:
         return self.jsonrepository.search(title)
 
     def mark_done_tasks(self, task_id):
-        old_task = self.jsonrepository.get(task_id)
-        if old_task is None:
-            raise TaskNotFoundError()
+        with self.write_scope():
+            old_task = self.jsonrepository.get(task_id)
+            if old_task is None:
+                raise TaskNotFoundError()
 
-        if old_task.is_done:
-            return "Задача уже выполнена"
+            if old_task.is_done:
+                return "Задача уже выполнена"
 
-        return self.jsonrepository.mark_done(old_task.id)
+            return self.jsonrepository.mark_done(old_task.id)
 
     def get_stats(self):
         return self.jsonrepository.static()

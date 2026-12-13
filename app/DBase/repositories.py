@@ -48,3 +48,14 @@ class SqlTaskRepository:
 
     def update(self, task_id, task) -> Task:
         return self.replace(task_id, task)
+
+    def mark_done(self, task_id):
+        old_task = self.session.get(TaskRow, task_id)
+        if old_task is None:
+            return None
+
+        old_task.is_done = True
+
+        self.session.flush()
+
+        return task_from_row(old_task)
