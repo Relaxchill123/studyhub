@@ -11,13 +11,13 @@ class PlannerService:
         if repository is None:
             repository = JsonTaskRepository(storage)
 
-        self.jsonrepository = repository
+        self.repository = repository
 
     def add_task(self, title, priority, tags = None):
         with self.write_scope():
             tags = list(tags or [])
             
-            task = self.jsonrepository.create(title=title, priority=priority, tags=tags)
+            task = self.repository.create(title=title, priority=priority, tags=tags)
 
             return task
     
@@ -28,7 +28,7 @@ class PlannerService:
                 "ID должен быть положительным числом"
             )
 
-        task = self.jsonrepository.get(task_id)
+        task = self.repository.get(task_id)
         if task is None:
             raise TaskNotFoundError()
         return task
@@ -43,41 +43,41 @@ class PlannerService:
     def search_task(self, title):
         if not isinstance(title, str):
             return []
-        return self.jsonrepository.search(title)
+        return self.repository.search(title)
 
     def mark_done_tasks(self, task_id):
         with self.write_scope():
-            old_task = self.jsonrepository.get(task_id)
+            old_task = self.repository.get(task_id)
             if old_task is None:
                 raise TaskNotFoundError()
 
             if old_task.is_done:
                 return "Задача уже выполнена"
 
-            return self.jsonrepository.mark_done(old_task.id)
+            return self.repository.mark_done(old_task.id)
 
     def get_stats(self):
-        return self.jsonrepository.static()
+        return self.repository.static()
 
     def list_tasks(self):
-        return self.jsonrepository.list()
+        return self.repository.list()
 
     def remove_task(self, task_id):
-        if task_id <= 0:
-            raise ValueError
-        old_task = self.jsonrepository.get(task_id)
-        if old_task is None:
-            raise TaskNotFoundError()
-        self.jsonrepository.delete(old_task.id)
+        with self.write_scope():
+            if task_id <= 0:
+                raise ValueError
+            old_task = self.repository.get(task_id)
+            if old_task is None:
+                raise TaskNotFoundError()
 
-        return f"Задача: {old_task} - удалена"
+            return f"Задача: {self.repository.delete(old_task.id)} - удалена"
 
     def add_tags(self, task_id, tags):
-        old_task = self.jsonrepository.get(task_id)
+        old_task = self.repository.get(task_id)
         if old_task is None:
             raise TaskNotFoundError()
         
-        return self.jsonrepository.add_tags(old_task.id, tags)
+        return self.repository.add_tags(old_task.id, tags)
 
     def select_tasks(self,
                     is_done: bool | None = None,
@@ -85,7 +85,7 @@ class PlannerService:
                     limit=10
                 ) -> list[Task]:
         
-        return self.jsonrepository.select(
+        return self.repository.select(
             is_done=is_done,
             sort_desc=sort_desc,
             limit=limit
@@ -93,7 +93,7 @@ class PlannerService:
 
     def replace_task(self, task_id, title, priority, is_done):
         with self.write_scope():
-            old_task = self.jsonrepository.get(task_id)
+            old_task = self.repository.get(task_id)
             if old_task is None:
                 raise TaskNotFoundError()
             
@@ -105,11 +105,11 @@ class PlannerService:
                 tags=old_task.tags
             )
             
-            return self.jsonrepository.replace(task_id, updated_task)
+            return self.repository.replace(task_id, updated_task)
 
     def patch_task(self, task_id, title=None, priority=None, is_done=None):
         with self.write_scope():
-            old_task = self.jsonrepository.get(task_id)
+            old_task = self.repository.get(task_id)
             if old_task is None:
                 raise TaskNotFoundError()
 
@@ -124,4 +124,4 @@ class PlannerService:
                 old_task.tags.copy(),
             )
 
-            return self.jsonrepository.update(task_id, updated_task)
+            return self.repository.update(task_id, updated_task)

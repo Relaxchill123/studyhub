@@ -33,8 +33,8 @@ class SqlTaskRepository:
         return task_from_row(task)
 
     def replace(self, task_id, task) -> Task:
-        old_task = self.session.get(TaskRow, task_id)
-        if old_task is None:
+        old_task = self.session.get(TaskRow, task_id) 
+        if old_task is None: # Такая же проверка есть и в service.py, нужна ли эта? Где правильно будет оставить её, а где удалить?
             return None
 
         old_task.title = task.title.strip()
@@ -47,11 +47,15 @@ class SqlTaskRepository:
         return task_from_row(old_task)
 
     def update(self, task_id, task) -> Task:
+        print("вызов update из repo")
         return self.replace(task_id, task)
 
-    def mark_done(self, task_id):
-        old_task = self.session.get(TaskRow, task_id)
-        if old_task is None:
+    def mark_done(self, task_id) -> Task: 
+        old_task = self.session.get(TaskRow, task_id) 
+        if old_task is None: # Такая же проверка есть и в service.py, нужна ли эта? Где правильно будет оставить её, а где удалить?
+            return None
+
+        if old_task.is_done:
             return None
 
         old_task.is_done = True
@@ -59,3 +63,14 @@ class SqlTaskRepository:
         self.session.flush()
 
         return task_from_row(old_task)
+
+    def delete(self, task_id):
+        old_task = self.session.get(TaskRow, task_id)
+        if old_task is None:
+            return None
+
+        deleted_task = task_from_row(old_task)
+
+        self.session.delete(old_task)
+        
+        return deleted_task
