@@ -69,8 +69,10 @@ class PlannerService:
             old_task = self.repository.get(task_id)
             if old_task is None:
                 raise TaskNotFoundError()
+            
+            self.repository.delete(old_task.id)
 
-            return f"Задача: {self.repository.delete(old_task.id)} - удалена"
+            return f"Задача: {old_task} - удалена"
 
     def add_tags(self, task_id, tags):
         old_task = self.repository.get(task_id)
@@ -84,12 +86,12 @@ class PlannerService:
                     sort_desc=False,
                     limit=10
                 ) -> list[Task]:
-        
-        return self.repository.select(
-            is_done=is_done,
-            sort_desc=sort_desc,
-            limit=limit
-        )
+        with self.write_scope():
+            return self.repository.select(
+                is_done=is_done,
+                sort_desc=sort_desc,
+                limit=limit
+            )
 
     def replace_task(self, task_id, title, priority, is_done):
         with self.write_scope():
