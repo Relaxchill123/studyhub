@@ -41,9 +41,10 @@ class PlannerService:
         raise TaskNotFoundError()
 
     def search_task(self, title):
-        if not isinstance(title, str):
-            return []
-        return self.repository.search(title)
+        with self.write_scope():
+            if not isinstance(title, str):
+                return []
+            return self.repository.search(title)
 
     def mark_done_tasks(self, task_id):
         with self.write_scope():
@@ -53,8 +54,10 @@ class PlannerService:
 
             if old_task.is_done:
                 return "Задача уже выполнена"
-
-            return self.repository.mark_done(old_task.id)
+            
+            old_task.mark_done()
+            self.repository.mark_done(old_task.id)
+            return "Отмечена как выполненная"
 
     def get_stats(self):
         return self.repository.static()

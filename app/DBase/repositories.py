@@ -1,6 +1,7 @@
 from app.DBase.models import TaskRow, task_from_row
 from app.models import Task
 
+from sqlalchemy import func
 from sqlalchemy import select
 
 class SqlTaskRepository:
@@ -78,19 +79,32 @@ class SqlTaskRepository:
     def select(self, is_done=None, sort_desc=False, limit=None):
 
         tasks = select(TaskRow)
-        print("---------------")
-        a = self.session.execute(tasks).all()
-        print(task_from_row(a))
-
+       
         if is_done is not None:
-            tasks.where(TaskRow.is_done == is_done)
+            tasks = tasks.where(TaskRow.is_done == is_done)
 
         if sort_desc:
-            tasks = tasks.order_by(TaskRow.id.asc())
+            tasks = tasks.order_by(TaskRow.id.desc())
 
-        if limit:
+
+        if limit is not None:
             tasks = tasks.limit(limit)
         
-        tasks = self.session.scalars((tasks)).all()
+        tasks = self.session.scalars(tasks).all()
+
+        return [task_from_row(task) for task in tasks]
+
+    def search(self, query):
+
+        word = query.strip().lower()
+
+        if not word:
+            return []
+
+        position = func.instr(TaskRow.title_normalized, word)
+        
+        tasks = select(TaskRow).where(position > 0)
+
+        tasks = self.session.scalars(tasks).all()
 
         return [task_from_row(task) for task in tasks]
