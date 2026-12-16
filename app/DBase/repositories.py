@@ -74,3 +74,23 @@ class SqlTaskRepository:
         self.session.delete(old_task)
         
         return deleted_task
+
+    def select(self, is_done=None, sort_desc=False, limit=None):
+
+        tasks = select(TaskRow)
+        print("---------------")
+        a = self.session.execute(tasks).all()
+        print(task_from_row(a))
+
+        if is_done is not None:
+            tasks.where(TaskRow.is_done == is_done)
+
+        if sort_desc:
+            tasks = tasks.order_by(TaskRow.id.asc())
+
+        if limit:
+            tasks = tasks.limit(limit)
+        
+        tasks = self.session.scalars((tasks)).all()
+
+        return [task_from_row(task) for task in tasks]
