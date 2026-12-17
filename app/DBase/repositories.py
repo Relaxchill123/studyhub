@@ -48,7 +48,6 @@ class SqlTaskRepository:
         return task_from_row(old_task)
 
     def update(self, task_id, task) -> Task:
-        print("вызов update из repo")
         return self.replace(task_id, task)
 
     def mark_done(self, task_id) -> Task: 

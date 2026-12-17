@@ -46,8 +46,6 @@ def get_sql_planner(db=Depends(get_db)):
 def test_delete_task_via_sql(sql_database, test_service):
     engine, session_factory = sql_database
 
-    # with session_factory() as session:
-
     original_overrides = app.dependency_overrides.copy()
     app.dependency_overrides[get_planner] = get_sql_planner
 

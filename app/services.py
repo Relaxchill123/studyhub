@@ -63,7 +63,8 @@ class PlannerService:
         return self.repository.static()
 
     def list_tasks(self):
-        return self.repository.list()
+        with self.write_scope():
+            return self.repository.list()
 
     def remove_task(self, task_id):
         with self.write_scope():
