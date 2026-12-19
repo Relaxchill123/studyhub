@@ -46,8 +46,6 @@ def get_sql_planner(db=Depends(get_db)):
 def test_delete_task_via_sql(sql_database, test_service):
     engine, session_factory = sql_database
 
-    # with session_factory() as session:
-
     original_overrides = app.dependency_overrides.copy()
     app.dependency_overrides[get_planner] = get_sql_planner
 
@@ -82,16 +80,15 @@ def test_delete_task_via_sql(sql_database, test_service):
     with sql_service_context(session_factory) as session:
         third_task = session.add_task(title="Проба удаления", priority=3)
 
-        third_task.tags = ["проба"] # В задании сказано (72.1, шаг 2):
-        # "По её новому id добавим метку «проба» так же, как в начале занятия"
-        # У нас, на данный функционал добавления тэгов реализован только для 
-        # json (app.storage функция add_tags), нужно реализовать такой же функционал 
-        # для sql?
-
         session.patch_task(third_task.id, is_done=True) # В задании сказано (72.1, шаг 2):: 
         # добавим временный print с узнаваемой меткой в начало SqlTaskRepository.update
         # Хотелось бы уточнить, правильно но ли то, что мы закрываем задачи с помощью patch_task?
         # Для закрытия задач реализован метод mark_done_task
+
+    with session_factory() as db:
+        row = db.get(TaskRow, third_task.id)
+        row.tags = ["проба"]
+        db.commit()
 
     with sql_service_context(session_factory) as session:
         session.patch_task(second_task.id, is_done=True)
@@ -111,9 +108,7 @@ def test_delete_task_via_sql(sql_database, test_service):
         get_second_task = session.get(TaskRow, second_task.id)
 
     with sql_service_context(session_factory) as session:
-        session.remove_task(second_task.id) # В задании сказано (72.1, шаг 4):
-        # "откроем новую Session и перечитаем обе строки" сейчас мой метод remove_task
-        # в service.py возвращает str, а не Task. Поэтому не понимаю, что значит "перечитаем"
+        session.remove_task(second_task.id)
 
     with session_factory() as session:
         assert session.get(TaskRow, second_task.id) == None

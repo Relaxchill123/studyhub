@@ -40,87 +40,48 @@ def get_sql_planner(db=Depends(get_db)):
     repository = SqlTaskRepository(db)
     return build_service(repository=repository, write_scope=db.begin)
 
-def test_asd(sql_database):
+def test_filters_sql_repo(sql_database):
     engine, session_factory = sql_database
     
-    # with session_factory() as session:
-
     original_overrides = app.dependency_overrides.copy()
     app.dependency_overrides[get_planner] = get_sql_planner
 
     client = TestClient(app)
     
     with sql_service_context(session_factory) as session:
-        first_task = session.add_task(title="Проверить АРХИВ", priority=2)
-        second_task = session.add_task(title="Сдать КЛЮЧИ", priority=4)
+        first_task = session.add_task(title="Отчёт 10% ноябрь", priority=2)
+        second_task = session.add_task(title="Отчёт 10X", priority=4)
+        session.add_task(title="Отчёт 101", priority=5)
 
-    # with session_factory() as session:
-    #     new_session_first_task = session.select()
-    #     print(new_session_first_task)
-        # new_session_second_task = session.get(TaskRow, second_task.id)
-
-        # new_session_first_task.tags = ["бумаги"]
-        # new_session_second_task.tags = ["срок", "офис"]
-
-        # session.commit()
-
-    with sql_service_context(session_factory) as session:
         session.patch_task(second_task.id, is_done=True)
-        print(session.select_tasks(is_done=False))
+
+        # Провекра работоспособности фильтра
+        # Проверим что если не передавать фильтр, то получим все задачи                     
+        # Сначала получим только открытые задачи
+        # Получим только закрытые задачи
+
+        all_tasks = session.list_tasks()
+        open_tasks = [task for task in all_tasks if task.is_done == False]
+        closed_tasks = [task for task in all_tasks if task.is_done == True]
         
+        select_all_tasks = session.select_tasks()
 
-    # with sql_service_context(session_factory) as session:
-    #     session.mark_done_tasks(second_task.id)
+        select_open_tasks = session.select_tasks(is_done=False)
 
-    # with session_factory() as session:
-    #     first_task_after = session.get(TaskRow, first_task.id)
-    #     second_task_after = session.get(TaskRow, second_task.id)
-    #     assert second_task_after.is_done == True
-    #     assert session.get(TaskRow, 3) == None
-
-    # with sql_service_context(session_factory) as session:
-    #     third_task = session.add_task(title="Проба удаления", priority=3)
-
-    #     third_task.tags = ["проба"] # В задании сказано (72.1, шаг 2):
-    #     # "По её новому id добавим метку «проба» так же, как в начале занятия"
-    #     # У нас, на данный функционал добавления тэгов реализован только для 
-    #     # json (app.storage функция add_tags), нужно реализовать такой же функционал 
-    #     # для sql?
-
-    #     session.patch_task(third_task.id, is_done=True) # В задании сказано (72.1, шаг 2):: 
-    #     # добавим временный print с узнаваемой меткой в начало SqlTaskRepository.update
-    #     # Хотелось бы уточнить, правильно но ли то, что мы закрываем задачи с помощью patch_task?
-    #     # Для закрытия задач реализован метод mark_done_task
-
-    # with sql_service_context(session_factory) as session:
-    #     session.patch_task(second_task.id, is_done=True)
-
-    # with sql_service_context(session_factory) as session:
-    #     session.remove_task(task_id=third_task.id)
-
-    #     with pytest.raises(TaskNotFoundError):
-    #         session.get_task(third_task.id)
+        select_closed_tasks = session.select_tasks(is_done=True)
         
+        assert select_all_tasks == all_tasks
+        assert select_closed_tasks == closed_tasks
+        assert select_open_tasks == open_tasks
 
-    # with sql_service_context(session_factory) as session:
-    #     with pytest.raises(TaskNotFoundError):
-    #         session.remove_task(5)
+        all_tasks_ids_asc = sorted([task.id for task in session.list_tasks()], reverse=True)
+        
+        select_all_tasks_ids_asc = [task.id for task in session.select_tasks(sort_desc=True)]
 
-    # with session_factory() as session:
-    #     get_second_task = session.get(TaskRow, second_task.id)
+        assert all_tasks_ids_asc == select_all_tasks_ids_asc
 
-    # with sql_service_context(session_factory) as session:
-    #     session.remove_task(second_task.id) # В задании сказано (72.1, шаг 4):
-    #     # "откроем новую Session и перечитаем обе строки" сейчас мой метод remove_task
-    #     # в service.py возвращает str, а не Task. Поэтому не понимаю, что значит "перечитаем"
+        two_tasks = len(session.list_tasks()[:2])
 
-    # with session_factory() as session:
-    #     assert session.get(TaskRow, second_task.id) == None
+        select_two_tasks_limit = len(session.select_tasks(limit=2))
 
-    #     data = session.get(TaskRow, first_task.id)
-    #     assert data.id == first_task_after.id
-    #     assert data.title == first_task_after.title
-    #     assert data.priority == first_task_after.priority
-    #     assert data.is_done == first_task_after.is_done
-    #     assert data.tags == first_task_after.tags
-    #     assert data.title_normalized == first_task_after.title_normalized
+        assert two_tasks == select_two_tasks_limit
