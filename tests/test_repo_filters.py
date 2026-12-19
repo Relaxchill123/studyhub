@@ -74,26 +74,14 @@ def test_filters_sql_repo(sql_database):
         assert select_closed_tasks == closed_tasks
         assert select_open_tasks == open_tasks
 
-    # with session_factory() as session:
-    #     new_session_first_task = session.get(TaskRow, first_task.id)
+        all_tasks_ids_asc = sorted([task.id for task in session.list_tasks()], reverse=True)
+        
+        select_all_tasks_ids_asc = [task.id for task in session.select_tasks(sort_desc=True)]
 
-    #     new_session_first_task.id = 4
+        assert all_tasks_ids_asc == select_all_tasks_ids_asc
 
-    #     session.commit()
+        two_tasks = len(session.list_tasks()[:2])
 
-    # with sql_service_context(session_factory) as session:
-    #     tasks = session.select_tasks(
-    #         # is_done=False,
-    #         sort_desc=True, 
-    #         # limit=1
-    #         )
+        select_two_tasks_limit = len(session.select_tasks(limit=2))
 
-    #     for task in tasks:
-    #         print(task)
-
-    
-
-    # with sql_service_context(session_factory) as session:
-    #     session.patch_task(second_task.id, is_done=True)
-    #     session.select_tasks(limit=None, sort_desc=None)
-
+        assert two_tasks == select_two_tasks_limit
