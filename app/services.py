@@ -60,7 +60,8 @@ class PlannerService:
             return "Отмечена как выполненная"
 
     def get_stats(self):
-        return self.repository.static()
+        with self.write_scope():
+            return self.repository.static()
 
     def list_tasks(self):
         with self.write_scope():
