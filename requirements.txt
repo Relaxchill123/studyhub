@@ -3,3 +3,4 @@ uvicorn
 httpx2
 python-dotenv
 SQLAlchemy>=2,<3
+pytest
