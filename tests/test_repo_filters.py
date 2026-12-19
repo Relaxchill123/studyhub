@@ -43,11 +43,6 @@ def get_sql_planner(db=Depends(get_db)):
 def test_filters_sql_repo(sql_database):
     engine, session_factory = sql_database
     
-    original_overrides = app.dependency_overrides.copy()
-    app.dependency_overrides[get_planner] = get_sql_planner
-
-    client = TestClient(app)
-    
     with sql_service_context(session_factory) as session:
         first_task = session.add_task(title="Отчёт 10% ноябрь", priority=2)
         second_task = session.add_task(title="Отчёт 10X", priority=4)

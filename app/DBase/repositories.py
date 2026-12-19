@@ -2,7 +2,7 @@ from app.DBase.models import TaskRow, task_from_row
 from app.models import Task
 
 from sqlalchemy import func
-from sqlalchemy import select
+from sqlalchemy import select, case
 
 class SqlTaskRepository:
     def __init__(self, session):
@@ -84,7 +84,8 @@ class SqlTaskRepository:
 
         if sort_desc:
             tasks = tasks.order_by(TaskRow.id.desc())
-
+        else:
+            tasks = tasks.order_by(TaskRow.id.asc())
 
         if limit is not None:
             tasks = tasks.limit(limit)
@@ -102,8 +103,22 @@ class SqlTaskRepository:
 
         position = func.instr(TaskRow.title_normalized, word)
         
-        tasks = select(TaskRow).where(position > 0)
+        tasks = select(TaskRow).where(position > 0).order_by(TaskRow.id.asc())
 
         tasks = self.session.scalars(tasks).all()
 
         return [task_from_row(task) for task in tasks]
+
+    def static(self):
+
+        case_closed_tasks = case((TaskRow.is_done == True, TaskRow.id), else_=None)
+        case_open_tasks = case((TaskRow.is_done == False, TaskRow.id), else_=None)
+
+        closed_tasks = self.session.execute(select(func.count(case_closed_tasks))).one()[0]
+        open_tasks = self.session.execute(select(func.count(case_open_tasks))).one()[0]
+
+        return {
+            'all': closed_tasks + open_tasks,
+            'open': open_tasks,
+            'done': closed_tasks,
+        }
