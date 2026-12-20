@@ -64,6 +64,8 @@ def test_filters_sql_repo(sql_database):
         open_tasks = session.select_tasks(is_done=False)
         closed_tasks = session.select_tasks(is_done=True)
 
+        engine.echo = True
+
         stats_repo = session.get_stats()
 
         with session_factory() as session:

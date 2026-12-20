@@ -8,16 +8,19 @@ class SqlTaskRepository:
     def __init__(self, session):
         self.session = session
 
+
     def list(self) -> list[Task]:
         statement = select(TaskRow).order_by(TaskRow.id)
         rows = self.session.scalars(statement).all()
         return [task_from_row(row) for row in rows]
+
 
     def get(self, task_id) -> Task:
         row = self.session.get(TaskRow, task_id)
         if row is None:
             return None
         return task_from_row(row)
+
 
     def create(self, title, priority, tags) -> Task:
         task = TaskRow(
@@ -33,6 +36,7 @@ class SqlTaskRepository:
 
         return task_from_row(task)
 
+
     def replace(self, task_id, task) -> Task:
         old_task = self.session.get(TaskRow, task_id) 
         if old_task is None: # Такая же проверка есть и в service.py, нужна ли эта? Где правильно будет оставить её, а где удалить?
@@ -47,8 +51,10 @@ class SqlTaskRepository:
         
         return task_from_row(old_task)
 
+
     def update(self, task_id, task) -> Task:
         return self.replace(task_id, task)
+
 
     def mark_done(self, task_id) -> Task: 
         old_task = self.session.get(TaskRow, task_id) 
@@ -64,6 +70,7 @@ class SqlTaskRepository:
 
         return task_from_row(old_task)
 
+
     def delete(self, task_id):
         old_task = self.session.get(TaskRow, task_id)
         if old_task is None:
@@ -74,6 +81,7 @@ class SqlTaskRepository:
         self.session.delete(old_task)
         
         return deleted_task
+
 
     def select(self, is_done=None, sort_desc=False, limit=None):
 
@@ -94,13 +102,14 @@ class SqlTaskRepository:
 
         return [task_from_row(task) for task in tasks]
 
-    def search(self, query):
+
+    def search(self, query) :
 
         word = query.strip().lower()
 
         if not word:
             return []
-
+        
         position = func.instr(TaskRow.title_normalized, word)
         
         tasks = select(TaskRow).where(position > 0).order_by(TaskRow.id.asc())
@@ -109,16 +118,16 @@ class SqlTaskRepository:
 
         return [task_from_row(task) for task in tasks]
 
-    def static(self):
 
+    def static(self) -> dict[str, int]:
         case_closed_tasks = case((TaskRow.is_done == True, TaskRow.id), else_=None)
         case_open_tasks = case((TaskRow.is_done == False, TaskRow.id), else_=None)
 
-        closed_tasks = self.session.execute(select(func.count(case_closed_tasks))).one()[0]
-        open_tasks = self.session.execute(select(func.count(case_open_tasks))).one()[0]
+        statement = select(
+            func.count(TaskRow.id).label("all"),
+            func.count(case_open_tasks).label("open"),
+            func.count(case_closed_tasks).label("done"),
+        )
 
-        return {
-            'all': closed_tasks + open_tasks,
-            'open': open_tasks,
-            'done': closed_tasks,
-        }
+        row = self.session.execute(statement).mappings().one()
+        return dict(row)

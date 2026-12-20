@@ -46,14 +46,9 @@ def test_filters_sql_repo(sql_database):
     with sql_service_context(session_factory) as session:
         first_task = session.add_task(title="Отчёт 10% ноябрь", priority=2)
         second_task = session.add_task(title="Отчёт 10X", priority=4)
-        session.add_task(title="Отчёт 101", priority=5)
+        third_task = session.add_task(title="Отчёт 101", priority=5)
 
         session.patch_task(second_task.id, is_done=True)
-
-        # Провекра работоспособности фильтра
-        # Проверим что если не передавать фильтр, то получим все задачи                     
-        # Сначала получим только открытые задачи
-        # Получим только закрытые задачи
 
         all_tasks = session.list_tasks()
         open_tasks = [task for task in all_tasks if task.is_done == False]
