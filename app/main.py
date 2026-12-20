@@ -37,7 +37,8 @@ def build_service(
 
     return PlannerService(JsonStorage(settings.json_path), write_scope=write_scope)
 
-def run():
+
+def run(context_factory=None):
 
     services = build_service()
 
@@ -46,73 +47,79 @@ def run():
                         
         command = get_command()
 
+        if command == '9':
+            break
+
         try:
             services.list_tasks()
         except StorageError as e:
             print(e)
             break        
 
-        if command == '1':
-            res = add(services)
-            if res[0]:
+        if context_factory is None:
+            scope = nullcontext(services)
+        else:
+            scope = context_factory()
+
+        with scope as command_session:
+            if command == '1':
+                res = add(command_session)
+                if res[0]:
+                    print(res[1])
+                    continue
                 print(res[1])
                 continue
-            print(res[1])
-            continue
 
-        if command == '9':
-            break
+            if not command_session.list_tasks():
+                print("\nСпсиок задач - пуст\n")
+                continue
 
-        if not services.list_tasks():
-            print("\nСпсиок задач - пуст\n")
-            continue
+            if command == '2':
+                show(command_session)
+                continue
 
-        if command == '2':
-            show(services)
-            continue
-
-        if command == '3':
-            res = find(services)
-            if res[0]:
+            if command == '3':
+                res = find(command_session)
+                if res[0]:
+                    print(res[1])
+                    continue
                 print(res[1])
                 continue
-            print(res[1])
-            continue
 
-        if command == '4':
-            res = search(services)
-            if not res[0]:
+            if command == '4':
+                res = search(command_session)
+                if not res[0]:
+                    print(res[1])
+                    continue
+                continue
+
+            if command == '5':
+                res = remove(command_session)
+                if res[0]:
+                    print(res[1])
+                    continue
                 print(res[1])
                 continue
-            continue
 
-        if command == '5':
-            res = remove(services)
-            if res[0]:
+            if command == '6':
+                res = done(command_session)
+                if res[0]:
+                    print(res[1])
+                    continue
                 print(res[1])
                 continue
-            print(res[1])
-            continue
 
-        if command == '6':
-            res = done(services)
-            if res[0]:
+            if command == '7':
+                print(stats(command_session))
+                continue
+
+            if command == '8':
+                res = add_tags(command_session)
+                if res[0]:
+                    print(res[1])
+                    continue
                 print(res[1])
                 continue
-            print(res[1])
-            continue
-
-        if command == '7':
-            print(stats(services))
-            continue
-
-        if command == '8':
-            res = add_tags(services)
-            if res[0]:
-                print(res[1])
-                continue
-            print(res[1])
-            continue
 
         print(command)
 
