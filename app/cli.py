@@ -15,7 +15,7 @@ def get_command():
     if validate_command(command):
         return command 
 
-    return ("\nВыберите пункт меню корректно (число от 1 до 9)\n")
+    return None
 
 def add(services):
     title = input("Введите задачу: ")

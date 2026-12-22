@@ -15,6 +15,7 @@ from app.main import build_service
 from app.DBase.repositories import SqlTaskRepository
 from app.main import sql_service_context
 from app.cli import get_command
+from app.main import run
 
 
 @pytest.fixture
@@ -43,57 +44,40 @@ def get_sql_planner(db=Depends(get_db)):
 
 def test_filters_sql_repo(sql_database, monkeypatch):
     engine, session_factory = sql_database
-    
-    with sql_service_context(session_factory) as session:
-        first_task = session.add_task(title="Отчёт 10% ноябрь", priority=2)
-        second_task = session.add_task(title="Отчёт 10X", priority=4)
-        third_task = session.add_task(title="Отчёт 101", priority=5)  
-        
-        history = []
-        
-        answers = iter([
-                ("FiNd", 1),
-                ("fiind", 1),
-                ("find", 404),
-                ("exit", None),
-            ]
+
+    with session_factory() as session:
+        session.add(TaskRow(
+            id=12,
+            title="Проверить почту", 
+            priority=2, is_done=False, 
+            tags=[], 
+            title_normalized='отчёт 10% ноябрь'
+            )
         )
-        
-        for item in answers:
-            monkeypatch.setattr("builtins.input", lambda _: next(item))
-            get_command()
-        # session.[0]([1])
-        
-        # assert 
-        
-        # first_task = session.add_task(title="Отчёт 10% ноябрь", priority=2)
-        # second_task = session.add_task(title="Отчёт 10X", priority=4)
-        # third_task = session.add_task(title="Отчёт 101", priority=5)
 
-        # session.patch_task(second_task.id, is_done=True)
+        session.commit()
 
-        # all_tasks = session.list_tasks()
-        # open_tasks = [task for task in all_tasks if task.is_done == False]
-        # closed_tasks = [task for task in all_tasks if task.is_done == True]
-        
-        # select_all_tasks = session.select_tasks()
+    count_sessions = 0
+    count_calls = 0
 
-        # select_open_tasks = session.select_tasks(is_done=False)
+    answers = iter(["3", "12", "з"," 3 ", "12", "33", "9"])
 
-        # select_closed_tasks = session.select_tasks(is_done=True)
-        
-        # assert select_all_tasks == all_tasks
-        # assert select_closed_tasks == closed_tasks
-        # assert select_open_tasks == open_tasks
+    def context_factory():
+        nonlocal count_sessions
+        count_sessions += 1
+        return sql_service_context(session_factory)
 
-        # all_tasks_ids_asc = sorted([task.id for task in session.list_tasks()], reverse=True)
-        
-        # select_all_tasks_ids_asc = [task.id for task in session.select_tasks(sort_desc=True)]
+    def fake_input(a):
+        nonlocal count_calls
+        if a == "\nВыберите пункт меню: ":
+            count_calls += 1
 
-        # assert all_tasks_ids_asc == select_all_tasks_ids_asc
+        print(a)            
+        return next(answers)
 
-        # two_tasks = len(session.list_tasks()[:2])
+    monkeypatch.setattr("builtins.input", fake_input)
 
-        # select_two_tasks_limit = len(session.select_tasks(limit=2))
+    run(build_service(), context_factory)
 
-        # assert two_tasks == select_two_tasks_limit
+    assert count_calls == 5    
+    assert count_sessions == 2    
