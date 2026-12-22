@@ -38,30 +38,33 @@ def build_service(
     return PlannerService(JsonStorage(settings.json_path), write_scope=write_scope)
 
 
-def run(context_factory=None):
-
-    services = build_service()
+def run(service, context_factory=None):
 
     while True:
         show_menu()
                         
         command = get_command()
 
+        if command is None:
+            print("\nВыберите пункт меню корректно (число от 1 до 9)\n")
+            continue
+
         if command == '9':
             break
 
-        try:
-            services.list_tasks()
-        except StorageError as e:
-            print(e)
-            break        
-
         if context_factory is None:
-            scope = nullcontext(services)
+            scope = nullcontext(service)
         else:
             scope = context_factory()
 
         with scope as command_session:
+            
+            try:
+                service.list_tasks()
+            except StorageError as e:
+                print(e)
+                break        
+
             if command == '1':
                 res = add(command_session)
                 if res[0]:
@@ -121,7 +124,5 @@ def run(context_factory=None):
                 print(res[1])
                 continue
 
-        print(command)
-
 if __name__ == '__main__':
-    run()
+    run(build_service())
