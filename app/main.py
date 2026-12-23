@@ -60,7 +60,7 @@ def run(service, context_factory=None):
         with scope as command_session:
             
             try:
-                service.list_tasks()
+                tasks = command_session.list_tasks()
             except StorageError as e:
                 print(e)
                 break        
@@ -73,7 +73,7 @@ def run(service, context_factory=None):
                 print(res[1])
                 continue
 
-            if not command_session.list_tasks():
+            if not tasks:
                 print("\nСпсиок задач - пуст\n")
                 continue
 
