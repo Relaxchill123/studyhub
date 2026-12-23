@@ -106,12 +106,12 @@ def test_filters_sql_repo(sql_database, monkeypatch, capsys):
             raise RuntimeError("Сбой вывода")
         print(message)
 
-        # Временно подменяем print, как раньше подменяли input
-        monkeypatch.setattr("app.main.print", test_print, raising=False)
+    # Временно подменяем print, как раньше подменяли input
+    monkeypatch.setattr("app.main.print", test_print, raising=False)
 
-        # Ждём нашу ошибку при втором поиске
-        with pytest.raises(RuntimeError, match="Сбой вывода"):
-            run(None, context_factory=context_factory)
+    # Ждём нашу ошибку при втором поиске
+    with pytest.raises(RuntimeError, match="Сбой вывода"):
+        run(None, context_factory=context_factory)
 
-        assert sessions[-1].was_closed  # После ошибки закрыта
-        assert "12. Проверить почту" in capsys.readouterr().out
+    assert sessions[-1].was_closed  # После ошибки закрыта
+    assert "12. Проверить почту" in capsys.readouterr().out
