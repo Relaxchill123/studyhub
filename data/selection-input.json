@@ -1,0 +1,7 @@
+[
+  {"id": 42, "title": "Отчёт 10X", "priority": 2, "is_done": true},
+  {"id": 35, "title": "Отчёт 10% ноябрь", "priority": 2, "is_done": false},
+  {"id": 12, "title": "План 'А'", "priority": 2, "is_done": true},
+  {"id": 27, "title": "План_Б", "priority": 2, "is_done": false},
+  {"id": 53, "title": "План Б", "priority": 2, "is_done": false}
+]

@@ -3,7 +3,8 @@ from app.main import build_service
 import pytest
 from app.api import app
 from fastapi.testclient import TestClient
-from app.core.dependencies import get_planner, get_settings, Settings
+from app.core.dependencies import get_planner, get_settings
+from app.core.config import Settings
 from pathlib import Path
 
 @pytest.fixture

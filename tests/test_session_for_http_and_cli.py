@@ -1,13 +1,13 @@
 import pytest
 from fastapi.testclient import TestClient
 from fastapi import Depends
-from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from contextlib import contextmanager
 
 from app.api import app
 from app.core.dependencies import get_db, get_planner
 from app.DBase.models import Base, TaskRow
+from app.DBase.engine import make_engine
 from app.DBase.session import create_session_factory
 from app.main import build_service
 from app.DBase.repositories import SqlTaskRepository
@@ -17,7 +17,7 @@ from app.main import sql_service_context
 @pytest.fixture
 def sql_database(tmp_path):
     database_file = tmp_path / "test.db"
-    engine = create_engine(f"sqlite:///{database_file.as_posix()}")
+    engine = make_engine(f"sqlite:///{database_file.as_posix()}")
     Base.metadata.create_all(engine)
     session_factory = create_session_factory(engine)
 
@@ -36,7 +36,7 @@ def sql_database(tmp_path):
 
 def get_sql_planner(db=Depends(get_db)):
     repository = SqlTaskRepository(db)
-    return build_service(repository=repository)
+    return build_service(repository=repository, write_scope=db.begin)
 
 
 def test_get_task_via_sql(sql_database, test_service):
@@ -69,7 +69,7 @@ def test_get_task_via_sql(sql_database, test_service):
         assert data["title"] == "SQL Задача"
         assert data["priority"] == 3
         assert data["is_done"] == False
-        assert "tags" not in data 
+        assert "tags" not in data
         
         response_404 = client.get("/tasks/999")
         assert response_404.status_code == 404

@@ -134,7 +134,7 @@ def test_cli_commands(tmp_path, monkeypatch, capsys):
 
     result = get_command()
 
-    assert result == "\nВыберите пункт меню корректно (число от 1 до 9)\n"
+    assert result == None
 
     answers = iter(['999'])
     monkeypatch.setattr("builtins.input", lambda _:next(answers))

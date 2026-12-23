@@ -92,3 +92,6 @@ def prepare_return(): # prepare_return - подготовить возврат
 print(run_change(prepare_return, trace_scope))
 
 # КАК ПРАВИЛЬНО ЗАПИСАТЬ ТЕГИ ПРИ СОЗДАНИИ ЗАДАЧИ
+
+for note in ["  ЛАМПА    КРЕПЁЖ_%  ", "1"]:
+    print(repr(note.strip().lower()))
