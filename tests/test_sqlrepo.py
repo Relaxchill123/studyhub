@@ -49,7 +49,7 @@ def test_correct_tasks_getted_repo(isolated_database):
 
     with session_factory() as session:
         sqlrepo = SqlTaskRepository(session)
-        clear_rows =  sqlrepo.list()
+        clear_rows = sqlrepo.list()
 
         session.add(second_task)
         session.add(first_task)        

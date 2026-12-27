@@ -1,9 +1,6 @@
-import pytest
 from fastapi.testclient import TestClient
-from fastapi import Depends
-from sqlalchemy import text, delete
-from sqlalchemy.orm import Session, sessionmaker
-from contextlib import contextmanager
+from sqlalchemy import delete
+from sqlalchemy.orm import sessionmaker
 from pathlib import Path
 from contextlib import closing
 import sqlite3
@@ -11,25 +8,20 @@ from dotenv import load_dotenv
 import os
 import json
 
+from sqlalchemy.orm import sessionmaker
+
 from app.api import app
-from app.core.dependencies import get_db, get_planner, get_settings
+from app.core.dependencies import get_planner
 from app.DBase.models import Base, TaskRow
 from app.DBase.engine import make_engine
 from app.DBase.session import create_session_factory
-from app.main import build_service
-from app.DBase.repositories import SqlTaskRepository
 from app.main import sql_service_context
-from app.cli import get_command
 from app.main import run
-from tests.test_session_for_http_and_cli import TrackingSession
-from app.storage import JsonStorage
-from app.services import PlannerService
-from app.core.config import Settings
 from app.DBase.import_tasks import load_json_file, put_to_sqlite
 
 
 load_dotenv()
-db_path = os.environ.get("DATABASE_URL")
+db_url = os.environ.get("DATABASE_URL")
 json_path = os.environ.get("JSON_PATH")
 
 def test_api():
@@ -37,7 +29,6 @@ def test_api():
 
     with TestClient(app) as client:
         response = client.get("/tasks/8")
-        print(response.status_code)
         assert response.status_code == 200
         assert response.json()["title"] == "Обычная отметка"
 
@@ -50,13 +41,13 @@ def test_empty():
         ).fetchall()
         assert ("tasks",) in tables, "Нет таблицы tasks"
         count = db.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
-        print("Строк в tasks:", count)
+        print("\nСтрок в tasks:", count)
 
 def test_import():
     try:
-        put_to_sqlite(source=load_json_file(source=Path(json_path)), target=db_path)
+        put_to_sqlite(source=load_json_file(source=Path(json_path)), target=db_url)
     
-        uri = Path(str(db_path).removeprefix("sqlite:///")).resolve().as_uri() + "?mode=ro"
+        uri = Path(str(db_url).removeprefix("sqlite:///")).resolve().as_uri() + "?mode=ro"
 
         with closing(sqlite3.connect(uri, uri=True)) as db:
             sql_rows = db.execute("SELECT * FROM tasks").fetchall()
@@ -76,7 +67,58 @@ def test_import():
                         assert sql_task[5] == task["title"].lower()
 
     finally:
-        session_factory = create_session_factory(make_engine(db_path))
+        session_factory = create_session_factory(make_engine(db_url))
         with session_factory() as session:
             session.execute(delete(TaskRow))
             session.commit()
+
+def test_clear_db(): 
+    ''' Функция для очистки trial.sqlite3'''
+    session_factory = create_session_factory(make_engine(db_url))
+    with session_factory() as session:
+        session.execute(delete(TaskRow))
+        session.commit()
+
+def test_create():
+    engine = make_engine(db_url)
+    sessions = sessionmaker(bind=engine)
+
+    def open_tasks():
+        return sql_service_context(sessions)
+
+    def temporary_service():
+        with open_tasks() as service:
+            yield service
+
+    previous = app.dependency_overrides.copy()
+    try:
+        app.dependency_overrides[get_planner] = temporary_service
+        with TestClient(app) as client:
+            data = {"title": "Купить мел", "priority": 2}
+            response = client.post("/tasks", json=data)
+            # response_task_id = response.json()["id"]
+            assert response.status_code == 201
+            print(db_url, response.status_code, response.json())
+    finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(previous)
+
+def test_files():
+    def get_json_path(filename):
+        return Path(__file__).resolve().parents[1] / "data" / "rehearsal" / filename
+
+    assert get_json_path('import-source.json').read_bytes() == get_json_path('import-source.json.bak').read_bytes()
+    assert get_json_path('routine.json').read_bytes() == get_json_path('routine.json.bak').read_bytes()
+
+def test_menu(monkeypatch, capsys):
+    # Сверим DATABASE_URL и JSON_PATH с первым запуском - У нас это переменные json_path 
+    # и db_url, они объвлены вначале, что с чем мне нужно сравнить?
+
+    session_factory = sessionmaker(make_engine(db_url))
+
+    global response_task_id
+    answers = iter(["3", "1", "9"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    run(None, context_factory=lambda: sql_service_context(session_factory))
+
+    assert "1. Купить мел" in capsys.readouterr().out 
