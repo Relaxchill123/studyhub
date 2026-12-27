@@ -46,10 +46,6 @@ def test_empty():
         print("\nСтрок в tasks:", count)
 
 def test_import():
-    test_clear()
-
-    put_to_sqlite(source=load_json_file(source=Path(json_path)), target=db_url)
-
     def compare(filename):
         uri = Path(str(db_url).removeprefix("sqlite:///")).resolve().as_uri() + "?mode=ro"
 
@@ -71,14 +67,12 @@ def test_import():
                     assert json.loads(sql_task[4]) == task.get("tags", [])
                     assert sql_task[5] == task["title"].lower()
 
-    compare("routine.json")
+    compare("import-source.json")
 
     with pytest.raises(AssertionError) as e:
         compare("tags-variant.json")   
 
     assert "['склад'] == []" in str(e.value)
-
-    
 
 def test_clear(): 
     ''' Функция для очистки trial.sqlite3'''
@@ -121,5 +115,19 @@ def test_files():
 
 def test_menu():
     print(json_path, db_url)
-    session_factory = sessionmaker(make_engine(db_url))
+    session_factory = sessionmaker(make_engine(db_url, echo=True))
     run(None, context_factory=lambda: sql_service_context(session_factory))
+
+def test_return():
+    app
+    with TestClient(app) as client:
+        firts_response = client.get("/tasks/8")
+        second_response = client.get("/tasks/25")
+        assert firts_response.status_code == 200
+        assert firts_response.json()["title"] == "Обычная отметка"
+        assert second_response.status_code == 404
+
+if __name__ == "__main__":
+    path = Path("data/rehearsal/import-source.json")
+    put_to_sqlite(source=load_json_file(source=path), target=db_url)
+    print(db_url)
