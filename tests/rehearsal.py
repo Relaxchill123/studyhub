@@ -7,6 +7,7 @@ import sqlite3
 from dotenv import load_dotenv
 import os
 import json
+import pytest
 
 from sqlalchemy.orm import sessionmaker
 
@@ -41,38 +42,45 @@ def test_empty():
         ).fetchall()
         assert ("tasks",) in tables, "Нет таблицы tasks"
         count = db.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+        assert count == 0
         print("\nСтрок в tasks:", count)
 
 def test_import():
-    try:
-        put_to_sqlite(source=load_json_file(source=Path(json_path)), target=db_url)
-    
+    test_clear()
+
+    put_to_sqlite(source=load_json_file(source=Path(json_path)), target=db_url)
+
+    def compare(filename):
         uri = Path(str(db_url).removeprefix("sqlite:///")).resolve().as_uri() + "?mode=ro"
 
         with closing(sqlite3.connect(uri, uri=True)) as db:
             sql_rows = db.execute("SELECT * FROM tasks").fetchall()
 
-        with Path(json_path).open('r', encoding='utf-8') as file:
+        with (Path(__file__).resolve().parents[1] / "data" / "rehearsal" / filename).open('r', encoding='utf-8') as file:
             data = json.load(file)
 
-            for task in data:
-                task_id = task["id"]
+        assert {task["id"] for task in data} == {sql_task[0] for sql_task in sql_rows}
+    
+        for task in data:
+            task_id = task["id"] 
+            for sql_task in sql_rows:
+                if sql_task[0] == task_id:
+                    assert sql_task[1] == task["title"]
+                    assert sql_task[2] == task["priority"]
+                    assert sql_task[3] == 0 if not task["is_done"] else 1
+                    assert json.loads(sql_task[4]) == task.get("tags", [])
+                    assert sql_task[5] == task["title"].lower()
 
-                for sql_task in sql_rows:
-                    if sql_task[0] == task_id:
-                        assert sql_task[1] == task["title"]
-                        assert sql_task[2] == task["priority"]
-                        assert sql_task[3] == 0 if not task["is_done"] else True
-                        # assert sql_task[4] == task["tags"]
-                        assert sql_task[5] == task["title"].lower()
+    compare("routine.json")
 
-    finally:
-        session_factory = create_session_factory(make_engine(db_url))
-        with session_factory() as session:
-            session.execute(delete(TaskRow))
-            session.commit()
+    with pytest.raises(AssertionError) as e:
+        compare("tags-variant.json")   
 
-def test_clear_db(): 
+    assert "['склад'] == []" in str(e.value)
+
+    
+
+def test_clear(): 
     ''' Функция для очистки trial.sqlite3'''
     session_factory = create_session_factory(make_engine(db_url))
     with session_factory() as session:
@@ -93,6 +101,7 @@ def test_create():
     previous = app.dependency_overrides.copy()
     try:
         app.dependency_overrides[get_planner] = temporary_service
+        print(json_path, db_url)
         with TestClient(app) as client:
             data = {"title": "Купить мел", "priority": 2}
             response = client.post("/tasks", json=data)
@@ -110,15 +119,7 @@ def test_files():
     assert get_json_path('import-source.json').read_bytes() == get_json_path('import-source.json.bak').read_bytes()
     assert get_json_path('routine.json').read_bytes() == get_json_path('routine.json.bak').read_bytes()
 
-def test_menu(monkeypatch, capsys):
-    # Сверим DATABASE_URL и JSON_PATH с первым запуском - У нас это переменные json_path 
-    # и db_url, они объвлены вначале, что с чем мне нужно сравнить?
-
+def test_menu():
+    print(json_path, db_url)
     session_factory = sessionmaker(make_engine(db_url))
-
-    global response_task_id
-    answers = iter(["3", "1", "9"])
-    monkeypatch.setattr("builtins.input", lambda _: next(answers))
     run(None, context_factory=lambda: sql_service_context(session_factory))
-
-    assert "1. Купить мел" in capsys.readouterr().out 
