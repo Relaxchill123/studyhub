@@ -1,9 +1,6 @@
-import pytest
 from fastapi.testclient import TestClient
-from fastapi import Depends
-from sqlalchemy import text, delete
-from sqlalchemy.orm import Session, sessionmaker
-from contextlib import contextmanager
+from sqlalchemy import delete
+from sqlalchemy.orm import sessionmaker
 from pathlib import Path
 from contextlib import closing
 import sqlite3
@@ -11,20 +8,15 @@ from dotenv import load_dotenv
 import os
 import json
 
+from sqlalchemy.orm import sessionmaker
+
 from app.api import app
-from app.core.dependencies import get_db, get_planner, get_settings
+from app.core.dependencies import get_planner
 from app.DBase.models import Base, TaskRow
 from app.DBase.engine import make_engine
 from app.DBase.session import create_session_factory
-from app.main import build_service
-from app.DBase.repositories import SqlTaskRepository
 from app.main import sql_service_context
-from app.cli import get_command
 from app.main import run
-from tests.test_session_for_http_and_cli import TrackingSession
-from app.storage import JsonStorage
-from app.services import PlannerService
-from app.core.config import Settings
 from app.DBase.import_tasks import load_json_file, put_to_sqlite
 
 
@@ -80,6 +72,13 @@ def test_import():
             session.execute(delete(TaskRow))
             session.commit()
 
+def test_clear_db(): 
+    ''' Функция для очистки trial.sqlite3'''
+    session_factory = create_session_factory(make_engine(db_url))
+    with session_factory() as session:
+        session.execute(delete(TaskRow))
+        session.commit()
+
 def test_create():
     engine = make_engine(db_url)
     sessions = sessionmaker(bind=engine)
@@ -97,7 +96,7 @@ def test_create():
         with TestClient(app) as client:
             data = {"title": "Купить мел", "priority": 2}
             response = client.post("/tasks", json=data)
-            response_task_id = response.json()["id"]
+            # response_task_id = response.json()["id"]
             assert response.status_code == 201
             print(db_url, response.status_code, response.json())
     finally:
@@ -108,20 +107,18 @@ def test_files():
     def get_json_path(filename):
         return Path(__file__).resolve().parents[1] / "data" / "rehearsal" / filename
 
-    with Path(get_json_path('import-source.json')).open('r', encoding='utf-8') as file:
-        import_source_data = json.load(file)
+    assert get_json_path('import-source.json').read_bytes() == get_json_path('import-source.json.bak').read_bytes()
+    assert get_json_path('routine.json').read_bytes() == get_json_path('routine.json.bak').read_bytes()
 
-    with Path(get_json_path('import-source.json.bak')).open('r', encoding='utf-8') as file:
-        import_source_data_bak = json.load(file)
+def test_menu(monkeypatch, capsys):
+    # Сверим DATABASE_URL и JSON_PATH с первым запуском - У нас это переменные json_path 
+    # и db_url, они объвлены вначале, что с чем мне нужно сравнить?
 
-    with Path(get_json_path('routine.json')).open('r', encoding='utf-8') as file:
-        routine_data = json.load(file)
+    session_factory = sessionmaker(make_engine(db_url))
 
-    with Path(get_json_path('routine.json.bak')).open('r', encoding='utf-8') as file:
-        routine_data_bak = json.load(file)
+    global response_task_id
+    answers = iter(["3", "1", "9"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    run(None, context_factory=lambda: sql_service_context(session_factory))
 
-
-    assert import_source_data == import_source_data_bak
-    assert routine_data == routine_data_bak
-
-    assert
+    assert "1. Купить мел" in capsys.readouterr().out 
