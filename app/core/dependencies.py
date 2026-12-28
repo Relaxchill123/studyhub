@@ -5,12 +5,11 @@ from dataclasses import dataclass
 from app.models import Task
 from app.core.config import Settings
 from collections.abc import Iterator
+from app.main import build_service
+from app.DBase.repositories import SqlTaskRepository
 
 from fastapi import Request
 from sqlalchemy.orm import Session
-
-def get_planner(request: Request) -> PlannerService:
-    return request.app.state.planner
 
 def get_settings (request: Request) -> Settings:
     return request.app.state.settings
@@ -26,6 +25,11 @@ def get_db(request: Request) -> Iterator[Session]:
     finally:
         db.close()
 
+def get_planner(db: Session = Depends(get_db)) -> PlannerService:
+    return build_service(
+        repository=SqlTaskRepository(db),
+        write_scope=db.begin,
+    )
 PlannerDep = Annotated[
     PlannerService,
     Depends(get_planner),

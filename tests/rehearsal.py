@@ -19,6 +19,7 @@ from app.DBase.session import create_session_factory
 from app.main import sql_service_context
 from app.main import run
 from app.DBase.import_tasks import load_json_file, put_to_sqlite
+from app.models import Task
 
 
 load_dotenv()
@@ -26,16 +27,13 @@ db_url = os.environ.get("DATABASE_URL")
 json_path = os.environ.get("JSON_PATH")
 
 def test_api():
-    print(app.state.settings.json_path)
-
     with TestClient(app) as client:
         response = client.get("/tasks/8")
         assert response.status_code == 200
         assert response.json()["title"] == "Обычная отметка"
 
 def test_empty():
-    path = Path("data/rehearsal/trial.sqlite3").resolve()
-    uri = path.as_uri() + "?mode=ro"
+    uri = Path(str(db_url).removeprefix("sqlite:///")).resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True)) as db:
         tables = db.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table'"
@@ -46,13 +44,13 @@ def test_empty():
         print("\nСтрок в tasks:", count)
 
 def test_import():
-    def compare(filename):
+    def compare(filename, folder='rehearsal'):
         uri = Path(str(db_url).removeprefix("sqlite:///")).resolve().as_uri() + "?mode=ro"
 
         with closing(sqlite3.connect(uri, uri=True)) as db:
             sql_rows = db.execute("SELECT * FROM tasks").fetchall()
 
-        with (Path(__file__).resolve().parents[1] / "data" / "rehearsal" / filename).open('r', encoding='utf-8') as file:
+        with (Path(__file__).resolve().parents[1] / "data" / folder / filename).open('r', encoding='utf-8') as file:
             data = json.load(file)
 
         assert {task["id"] for task in data} == {sql_task[0] for sql_task in sql_rows}
@@ -67,12 +65,13 @@ def test_import():
                     assert json.loads(sql_task[4]) == task.get("tags", [])
                     assert sql_task[5] == task["title"].lower()
 
-    compare("import-source.json")
+    compare("tasks.json", "cutover")
 
+    
     with pytest.raises(AssertionError) as e:
-        compare("tags-variant.json")   
+        compare("minus8.json", "cutover")
 
-    assert "['склад'] == []" in str(e.value)
+    assert "17, 24" in str(e.value)
 
 def test_clear(): 
     ''' Функция для очистки trial.sqlite3'''
@@ -127,7 +126,47 @@ def test_return():
         assert firts_response.json()["title"] == "Обычная отметка"
         assert second_response.status_code == 404
 
-if __name__ == "__main__":
-    path = Path("data/rehearsal/import-source.json")
+def test_priority():
+    def get_json_path(filename):
+            return Path(__file__).resolve().parents[1] / "data" / "rehearsal" / filename
+    
+    assert get_json_path('routine.json').read_bytes() == get_json_path('routine.json.bak').read_bytes()
+
+    with TestClient(app) as client:
+        task_after = Task.task_from_dict(client.get("/tasks/8").json())
+
+        get_response = client.get("/tasks/17")
+
+        assert get_response.json()["priority"] == 3
+
+        patch_response = client.patch(
+            "/tasks/17",
+            json={"priority": 4}
+        )
+
+        assert patch_response.status_code == 200
+
+        get_8_response = Task.task_from_dict(client.get("/tasks/8").json())
+        get_17_response = client.get("/tasks/17")   
+
+        assert get_17_response.json()["priority"] == 4 
+        assert get_8_response.title == task_after.title
+        assert get_8_response.priority == task_after.priority
+        assert get_8_response.is_done == task_after.is_done
+        assert get_8_response.tags == task_after.tags
+
+def test_archive():
+    def get_json_path(filename, folder="rehearsal"):
+        return Path(__file__).resolve().parents[1] / "data" / folder / filename
+        
+    assert get_json_path('routine.json').read_bytes() == get_json_path('tasks.json', 'cutover').read_bytes()
+    assert get_json_path('routine.json').read_bytes() != get_json_path('routine.json.bak').read_bytes()
+
+def test_put():
+    path = Path("data/cutover/tasks.json")
     put_to_sqlite(source=load_json_file(source=path), target=db_url)
-    print(db_url)
+        
+
+if __name__ == "__main__":
+    path = Path("data/cutover/tasks.json")
+    put_to_sqlite(source=load_json_file(source=path), target=db_url)

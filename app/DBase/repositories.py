@@ -2,7 +2,7 @@ from app.DBase.models import TaskRow, task_from_row
 from app.models import Task
 
 from sqlalchemy import func
-from sqlalchemy import select, case
+from sqlalchemy import select, case, text
 
 class SqlTaskRepository:
     def __init__(self, session):
@@ -16,6 +16,9 @@ class SqlTaskRepository:
 
 
     def get(self, task_id) -> Task:
+        for _, name, path in self.session.execute(text("PRAGMA database_list")):
+            if name == "main":
+                print(path)
         row = self.session.get(TaskRow, task_id)
         if row is None:
             return None
