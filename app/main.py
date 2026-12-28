@@ -3,6 +3,8 @@ from app.exceptions import StorageError
 from app.cli import show_menu, get_command, add, show, find, remove, done, stats, search, add_tags
 from app.storage import JsonStorage, MemoryStorage
 from app.core.config import load_settings
+from app.DBase.engine import make_engine
+from app.DBase.session import create_session_factory
 
 from contextlib import contextmanager, nullcontext
 from app.DBase.repositories import SqlTaskRepository
@@ -34,6 +36,19 @@ def build_service(
 
     if settings is None:
         settings = load_settings()
+
+    engine = make_engine(settings.database_url)
+    try:
+        sessions = create_session_factory(engine)
+        print(1)
+        run(None, context_factory=lambda: sql_service_context(sessions))
+    except StorageError as error:
+        print(
+            "Не удалось выполнить операцию с задачами. "
+            f"Приложение остановлено: {error}"
+        )
+    finally:
+        engine.dispose()
 
     return PlannerService(JsonStorage(settings.json_path), write_scope=write_scope)
 
