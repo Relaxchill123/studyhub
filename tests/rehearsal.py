@@ -166,6 +166,18 @@ def test_put():
     path = Path("data/cutover/tasks.json")
     put_to_sqlite(source=load_json_file(source=path), target=db_url)
         
+def test_changed():
+    with TestClient(app) as client:
+        response = client.get("/tasks/17")
+        
+        assert response.status_code == 200
+        assert response.json()["is_done"] == True
+
+        with (Path(__file__).resolve().parents[1] / "data" / "cutover" / "tasks.json").open('r', encoding='utf-8') as file:
+            data = json.load(file)
+
+        assert data[0].get("id") == 17
+        assert data[0].get("is_done") == False
 
 if __name__ == "__main__":
     path = Path("data/cutover/tasks.json")
