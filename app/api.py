@@ -5,10 +5,24 @@ from app.core.config import load_settings
 from app.core.dependencies import PlannerDep
 from app.services import PlannerService
 from app.routers.preferences.router import router as preferences_router
+from contextlib import asynccontextmanager
+from app.DBase.engine import make_engine
+from app.DBase.session import create_session_factory
 
+@asynccontextmanager
+async def lifespan(app):
+    engine = make_engine(settings.database_url)
+    previous = getattr(app.state, "session_factory", None)
+    try:
+        app.state.session_factory = create_session_factory(engine)
+        yield
+    finally:
+        app.state.session_factory = previous
+        engine.dispose()
+        
 settings = load_settings()
-app = FastAPI(title=settings.app_name)
-app.state.planner = build_service(settings=settings)
+app = FastAPI(title=settings.app_name, lifespan=lifespan)
+# app.state.planner = build_service(settings=settings)
 app.state.settings = settings
 
 app.include_router(router)
