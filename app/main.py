@@ -40,7 +40,6 @@ def build_service(
     engine = make_engine(settings.database_url)
     try:
         sessions = create_session_factory(engine)
-        print(1)
         run(None, context_factory=lambda: sql_service_context(sessions))
     except StorageError as error:
         print(
