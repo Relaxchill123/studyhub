@@ -47,7 +47,7 @@ def normalize_database_url(raw: str | None, project_root: Path) -> str:
 
 @dataclass
 class Settings:
-    json_path: Path
+    # json_path: Path
     app_name: str
     cookie_secure: bool
     database_url: str = field(
@@ -61,14 +61,14 @@ def load_settings(environ=None, project_root=None):
     if project_root is None:
         project_root = PROJECT_ROOT
 
-    JSON_PATH = environ.get("JSON_PATH")
+    # JSON_PATH = environ.get("JSON_PATH")
     
-    if JSON_PATH is None:
-        JSON_PATH = (
-            Path(__file__).resolve().parents[2] / "data" / "tasks.json"
-        )
-    else:
-        JSON_PATH = Path(JSON_PATH)
+    # if JSON_PATH is None:
+    #     JSON_PATH = (
+    #         Path(__file__).resolve().parents[2] / "data" / "tasks.json"
+    #     )
+    # else:
+    #     JSON_PATH = Path(JSON_PATH)
     
     APP_NAME = environ.get("APP_NAME", "StudyHub Planner")
 
@@ -93,7 +93,7 @@ def load_settings(environ=None, project_root=None):
     )
 
     return Settings(
-        json_path=JSON_PATH,
+        # json_path=JSON_PATH,
         app_name=APP_NAME,
         cookie_secure=COOKIE_SECURE,
         database_url=db_url

@@ -1,7 +1,7 @@
 from app.services import PlannerService
 from app.exceptions import StorageError
 from app.cli import show_menu, get_command, add, show, find, remove, done, stats, search, add_tags
-from app.storage import JsonStorage, MemoryStorage
+# from app.storage import JsonStorage, MemoryStorage
 from app.core.config import load_settings
 from app.DBase.engine import make_engine
 from app.DBase.session import create_session_factory
@@ -22,7 +22,7 @@ def sql_service_context(session_factory):
 
 
 def build_service(
-        storage=None, 
+        # storage=None, 
         settings=None, 
         repository=None, 
         write_scope=nullcontext
@@ -31,8 +31,8 @@ def build_service(
     if repository is not None:
         return PlannerService(repository=repository, write_scope=write_scope)
 
-    if storage is not None:
-        return PlannerService(storage, write_scope=write_scope)
+    # if storage is not None:
+    #     return PlannerService(storage, write_scope=write_scope)
 
     if settings is None:
         settings = load_settings()
@@ -49,7 +49,7 @@ def build_service(
     finally:
         engine.dispose()
 
-    return PlannerService(JsonStorage(settings.json_path), write_scope=write_scope)
+    # return PlannerService(JsonStorage(settings.json_path), write_scope=write_scope)
 
 
 def run(service, context_factory=None):
